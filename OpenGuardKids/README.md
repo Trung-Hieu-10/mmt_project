@@ -1,5 +1,37 @@
 # OpenGuard Kids – Công cụ đồng hành, không phải phần mềm theo dõi lén
 
+## Build và chạy test
+
+Dự án viết bằng Python nên không có bước biên dịch; "build" ở đây là dựng môi trường và cài thư viện.
+
+### 1. Dựng môi trường
+```bash
+python -m venv .venv
+source .venv/Scripts/activate        # Windows (Git Bash); PowerShell: .venv\Scripts\activate
+cd server && pip install -r requirements.txt && cd ..
+pip install -r agent/requirements.txt   # tuỳ chọn: chỉ cần khi chạy agent
+```
+Chạy `pip install` trong thư mục `server` vì `requirements.txt` có dòng `-e ../common` (đường dẫn tương đối).
+
+### 2. Chạy test
+Từ thư mục gốc:
+```bash
+python -m unittest discover -s tests -v      # hoặc: pytest tests -v
+```
+- Bộ test gồm unit test, kịch bản tích hợp agent và kịch bản tích hợp API server.
+- Test API server (`tests/test_server_api.py`) tự bỏ qua nếu chưa cài FastAPI/httpx.
+- Chạy riêng một tệp: `python -m unittest tests.test_unit -v` (hoặc `pytest tests/test_unit.py`).
+
+### 3. Chạy server để thử
+```bash
+cd server
+python seed.py                                   # tạo tài khoản demo và mã ghép
+export OGK_DEV=1                                 # chỉ khi thử bằng HTTP
+uvicorn ogk_server.main:app --port 8000
+```
+Mở `http://127.0.0.1:8000/login` (demo: `phuhuynh@demo.vn` / `MatKhauDemo2026`).
+EOF
+
 Ứng dụng hỗ trợ phụ huynh và trẻ em cùng thống nhất thời gian dùng máy Windows 10/11. Kiến trúc client–server: **OGK-Agent** (dịch vụ Windows + Tray) ↔ **OGK-Server** (FastAPI + SQLite) ↔ **Dashboard** web (dùng được trên điện thoại).
 
 ```
