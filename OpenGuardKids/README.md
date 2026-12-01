@@ -7,7 +7,7 @@ Dự án viết bằng Python nên không có bước biên dịch; "build" ở 
 ### 1. Dựng môi trường
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate        # Windows (Git Bash); PowerShell: .venv\Scripts\activate
+.\.venv\Scripts\activate        # Windows (Git Bash); PowerShell: .venv\Scripts\activate
 cd server && pip install -r requirements.txt && cd ..
 pip install -r agent/requirements.txt   # tuỳ chọn: chỉ cần khi chạy agent
 ```
@@ -30,6 +30,16 @@ export OGK_DEV=1                                 # chỉ khi thử bằng HTTP
 uvicorn ogk_server.main:app --port 8000
 ```
 Mở `http://127.0.0.1:8000/login` (demo: `phuhuynh@demo.vn` / `MatKhauDemo2026`).
+EOF
+
+### 4. Chạy máy trẻ để thử
+```bash
+pip install psutil pystray Pillow websockets pywin32
+$env:OGK_HOME = "$env:USERPROFILE\ogk-test"
+python -m ogk_agent enroll --server http://127.0.0.1:8000 --pin dev --code <Mã ghép>
+$f = "$env:OGK_HOME\config.json"
+(Get-Content $f) -replace '"dns_port": 53','"dns_port": 5353' | Set-Content $f
+python -m ogk_agent run
 EOF
 
 Ứng dụng hỗ trợ phụ huynh và trẻ em cùng thống nhất thời gian dùng máy Windows 10/11. Kiến trúc client–server: **OGK-Agent** (dịch vụ Windows + Tray) ↔ **OGK-Server** (FastAPI + SQLite) ↔ **Dashboard** web (dùng được trên điện thoại).
