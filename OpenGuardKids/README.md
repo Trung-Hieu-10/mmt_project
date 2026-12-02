@@ -3,18 +3,17 @@
 ## Build và chạy test
 
 Dự án viết bằng Python nên không có bước biên dịch; "build" ở đây là dựng môi trường và cài thư viện.
+**Mọi lệnh bên dưới chạy từ thư mục gốc `OpenGuardKids`** (dòng `-e ./common` trong `requirements.txt` được pip tính theo thư mục đang đứng).
 
-### 1. Dựng môi trường
+### 1. Dựng môi trường (Python 3.11+)
 ```bash
 python -m venv .venv
-.\.venv\Scripts\activate        # Windows (Git Bash); PowerShell: .venv\Scripts\activate
-cd server && pip install -r requirements.txt && cd ..
+.\.venv\Scripts\activate          # Windows PowerShell; Git Bash/Linux: source .venv/Scripts/activate (hoặc .venv/bin/activate)
+pip install -r server/requirements.txt
 pip install -r agent/requirements.txt   # tuỳ chọn: chỉ cần khi chạy agent
 ```
-Chạy `pip install` trong thư mục `server` vì `requirements.txt` có dòng `-e ../common` (đường dẫn tương đối).
 
 ### 2. Chạy test
-Từ thư mục gốc:
 ```bash
 python -m unittest discover -s tests -v      # hoặc: pytest tests -v
 ```
@@ -22,25 +21,26 @@ python -m unittest discover -s tests -v      # hoặc: pytest tests -v
 - Test API server (`tests/test_server_api.py`) tự bỏ qua nếu chưa cài FastAPI/httpx.
 - Chạy riêng một tệp: `python -m unittest tests.test_unit -v` (hoặc `pytest tests/test_unit.py`).
 
-### 3. Chạy server để thử
-```bash
+### 3. Chạy server để thử (HTTP, chỉ dùng khi phát triển)
+```powershell
 cd server
-python seed.py                                   # tạo tài khoản demo và mã ghép
-export OGK_DEV=1                                 # chỉ khi thử bằng HTTP
+python seed.py                                   # tạo tài khoản demo và mã ghép (in ra màn hình)
+$env:OGK_DEV = "1"                               # Linux/macOS: export OGK_DEV=1
 uvicorn ogk_server.main:app --port 8000
 ```
-Mở `http://127.0.0.1:8000/login` (demo: `phuhuynh@demo.vn` / `MatKhauDemo2026`).
-EOF
+Mở `http://127.0.0.1:8000/login` (demo: `phuhuynh@demo.vn` / `MatKhauDemo2026`). Hoặc bấm đúp `chay_server.bat` (Windows).
 
-### 4. Chạy máy trẻ để thử
-```bash
+### 4. Chạy máy trẻ để thử (cùng máy, không cần admin)
+```powershell
 pip install psutil pystray Pillow websockets pywin32
+cd agent
 $env:OGK_HOME = "$env:USERPROFILE\ogk-test"
 python -m ogk_agent enroll --server http://127.0.0.1:8000 --pin dev --code <Mã ghép>
 $f = "$env:OGK_HOME\config.json"
 (Get-Content $f) -replace '"dns_port": 53','"dns_port": 5353' | Set-Content $f
 python -m ogk_agent run
-EOF
+```
+Mã ghép chỉ có hiệu lực 10 phút; tạo mã mới ở tab "Thiết bị" của dashboard nếu hết hạn.
 
 Ứng dụng hỗ trợ phụ huynh và trẻ em cùng thống nhất thời gian dùng máy Windows 10/11. Kiến trúc client–server: **OGK-Agent** (dịch vụ Windows + Tray) ↔ **OGK-Server** (FastAPI + SQLite) ↔ **Dashboard** web (dùng được trên điện thoại).
 
@@ -69,7 +69,7 @@ EOF
 ### 1. Máy chủ (Windows/Linux, Python 3.11+)
 ```bash
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r server/requirements.txt
+pip install -r server/requirements.txt          # chạy từ thư mục gốc OpenGuardKids
 python server/gen_cert.py <IP-hoặc-hostname-máy-chủ>      # in ra MÃ GHIM SHA-256 – lưu lại cho agent
 python server/seed.py                                    # tài khoản demo + mã ghép (hoặc tự đăng ký ở /login)
 cd server && uvicorn ogk_server.main:app --host 0.0.0.0 --port 8443 --ssl-keyfile data/server.key --ssl-certfile data/server.crt
@@ -89,7 +89,7 @@ Chạy thử không cần dịch vụ (cổng DNS cao, không cần admin): đ�
 
 ### 3. Kiểm thử
 ```bash
-pip install -r server/requirements.txt -e common
+pip install -r server/requirements.txt
 python -m unittest discover -s tests -v        # hoặc: pytest tests
 ```
 

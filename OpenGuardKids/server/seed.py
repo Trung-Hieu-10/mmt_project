@@ -1,4 +1,4 @@
-"""Tạo dữ liệu mẫu: phụ huynh demo + 1 trẻ + mã ghép. Chạy: python server/scripts_seed.py"""
+"""Tạo dữ liệu mẫu: phụ huynh demo + 1 trẻ + mã ghép. Chạy: python server/seed.py"""
 import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, "common"), os.path.join(ROOT, "server")]

@@ -135,3 +135,15 @@ class S7_ParentCommands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PauseAffectsDns(unittest.TestCase):
+    """Lệnh 'tạm nghỉ' của phụ huynh phải nới lỏng cả bộ lọc DNS (trước đây chỉ ảnh hưởng phần ứng dụng/thời gian)."""
+    def test_parent_pause_reaches_dns_policy(self):
+        from helpers import make_env
+        clk, store, plat, enf = make_env()
+        self.assertEqual(enf.effective_policy().get("paused_until", 0), 0)
+        enf.apply_command("pause", 10)
+        self.assertGreater(enf.effective_policy()["paused_until"], enf.tg.now())
+        clk.advance(11 * 60)
+        self.assertLessEqual(enf.effective_policy()["paused_until"], enf.tg.now())

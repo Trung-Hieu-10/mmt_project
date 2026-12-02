@@ -24,7 +24,7 @@ def main():
     e.add_argument("--server", required=True)
     e.add_argument("--pin", required=True, help="SHA-256 chứng chỉ máy chủ (hex)")
     e.add_argument("--code", required=True)
-    for n in ("run", "tray", "status", "uninstall", "net-setup"):
+    for n in ("run", "tray", "status", "uninstall", "net-setup", "service-run"):
         sub.add_parser(n)
     s = sub.add_parser("service")
     s.add_argument("action", choices=["install", "start", "stop", "remove", "restart"])
@@ -56,8 +56,11 @@ def main():
         from .tray import main as tray_main
         tray_main()
     elif a.cmd == "service":
-        from .service import main as svc_main
-        svc_main([sys.argv[0], a.action])
+        from .service import control
+        control(a.action)
+    elif a.cmd == "service-run":      # do Service Control Manager gọi, không dùng bằng tay
+        from .service import host
+        host()
     elif a.cmd == "status":
         cfg = C.load_config()
         print({k: cfg[k] for k in ("server_url", "device_id", "child_id")})

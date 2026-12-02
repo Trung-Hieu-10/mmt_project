@@ -50,6 +50,14 @@ class Enforcer:
             self.last_sync_ts = self.tg.now()
             self.degraded = False
 
+    def effective_policy(self) -> dict | None:
+        """Chính sách dành cho bộ lọc DNS: gộp lệnh 'tạm nghỉ' của phụ huynh (lưu ở agent) để DNS cũng được nới lỏng
+        giống như phần kiểm soát ứng dụng/thời gian."""
+        pol = self.policy
+        if pol and self.paused_until > self.tg.now():
+            return {**pol, "paused_until": max(pol.get("paused_until", 0), self.paused_until)}
+        return pol
+
     def mark_synced(self) -> None:
         self.last_sync_ts = self.tg.now()
 

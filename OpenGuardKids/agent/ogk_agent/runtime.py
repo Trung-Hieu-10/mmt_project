@@ -31,7 +31,7 @@ class AgentRuntime:
         self.client = ApiClient(self.cfg["server_url"], self.cfg["pin_sha256"], self.sec, on_secrets=C.save_secrets) if self.cfg["server_url"] else None
         host = (self.cfg["server_url"].split("//")[-1].split(":")[0]) if self.cfg["server_url"] else ""
         self.dnsfilter = DnsFilter(load_classification(), extra_allow=(host,) if host and not host.replace(".", "").isdigit() else ())
-        self.dns = DnsProxy(self.dnsfilter, UdpUpstream(self.cfg["upstream"]), lambda: self.enforcer.policy,
+        self.dns = DnsProxy(self.dnsfilter, UdpUpstream(self.cfg["upstream"]), self.enforcer.effective_policy,
                             lambda: self.enforcer.exhausted, self.enforcer.on_dns_decision, port=self.cfg["dns_port"])
         self.local = LocalApi(self, self.cfg["local_port"])
         self.stop = threading.Event()
