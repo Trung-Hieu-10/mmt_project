@@ -1,3 +1,4 @@
+
 name: Build OpenGuardKids Windows Installer
 
 on:
@@ -6,39 +7,92 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Windows Installer
     runs-on: windows-latest
-    defaults:
-  run:
-    working-directory: .
 
     steps:
+      # 1. Checkout repository
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
+      # 2. Setup Python
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
+      # 3. Verify project structure
+      - name: Verify project structure
+        shell: pwsh
+        run: |
+          $required = @(
+            "agent/entrypoint.py",
+            "agent/setup_child.iss",
+            "server/requirements.txt",
+            "agent/requirements.txt",
+            "common",
+            "tests"
+          )
+
+          foreach ($item in $required) {
+            if (-not (Test-Path $item)) {
+              throw "Missing project file or directory: $item"
+            }
+            Write-Host "[OK] $item"
+          }
+
+      # 4. Install Inno Setup
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup --yes --no-progress
+        run: |
+          choco install innosetup --yes --no-progress
 
-      - name: Install dependencies & PyInstaller
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup installation failed."
+          }
+
+      # 5. Install dependencies
+      - name: Install dependencies and PyInstaller
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
+
           pip install -r server/requirements.txt
+          if ($LASTEXITCODE -ne 0) {
+            throw "Server dependencies installation failed."
+          }
+
           pip install -r agent/requirements.txt
+          if ($LASTEXITCODE -ne 0) {
+            throw "Agent dependencies installation failed."
+          }
+
           pip install pyinstaller
 
-      - name: Run automated tests
-        run: python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller installation failed."
+          }
 
-      - name: Build ogk-agent.exe with PyInstaller
+      # 6. Run tests
+      - name: Run automated tests
+        shell: pwsh
         run: |
-          pyinstaller --onefile --name ogk-agent `
+          python -m pytest tests -v
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Automated tests failed."
+          }
+
+      # 7. Build Agent EXE
+      - name: Build ogk-agent.exe with PyInstaller
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name ogk-agent `
             --paths common `
             --paths agent `
             --add-data "common/ogk_common/data/classification.csv;ogk_common/data" `
@@ -51,15 +105,41 @@ jobs:
             --hidden-import win32profile `
             --hidden-import win32security `
             --hidden-import pystray._win32 `
-            --hidden-import PIL._tkinter_finder `
             agent/entrypoint.py
 
-      - name: Compile Setup_OpenGuardKids.exe with Inno Setup
-        run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" agent\setup_child.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "PyInstaller build failed."
+          }
 
+          if (-not (Test-Path "dist/ogk-agent.exe")) {
+            throw "ogk-agent.exe was not generated."
+          }
+
+      # 8. Compile Windows Installer
+      - name: Compile Setup_OpenGuardKids.exe
+        shell: pwsh
+        run: |
+          $ISCC = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+
+          if (-not (Test-Path $ISCC)) {
+            throw "Inno Setup compiler not found."
+          }
+
+          & $ISCC "agent\setup_child.iss"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed."
+          }
+
+          if (-not (Test-Path "dist/Setup_OpenGuardKids.exe")) {
+            throw "Setup_OpenGuardKids.exe was not generated."
+          }
+
+      # 9. Upload installer
       - name: Upload Installer Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: Setup_OpenGuardKids
-          path: OpenGuardKids/dist/Setup_OpenGuardKids.exe
+          name: OpenGuardKids-Windows-Installer
+          path: dist/Setup_OpenGuardKids.exe
+          if-no-files-found: error
+          retention-days: 30
